@@ -9,6 +9,15 @@ version is below `0.1.0`, anything may change at any time.
 Version sections below are generated from the Conventional Commit history at release time and
 curated in the release pull request, so there is no manually maintained _Unreleased_ section.
 
+## [0.0.10](https://github.com/mfkrause/carta/compare/v0.0.9...v0.0.10) - 2026-08-20
+
+### Fixed
+
+- *(typst)* bound regular expression compilation
+- *(rst)* bound recursive footnote expansion
+- *(mathml)* avoid repeated nested rendering
+- *(typst)* bound sequence repetition
+
 ## [0.0.9](https://github.com/mfkrause/carta/compare/v0.0.8...v0.0.9) - 2026-08-11
 
 ### Added
