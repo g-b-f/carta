@@ -2,7 +2,9 @@ use super::{IrBlock, html_element, parse};
 use carta_core::{Extension, Extensions, presets};
 
 fn md(input: &str) -> Vec<IrBlock> {
-    parse(input, presets::MARKDOWN, true).0
+    let mut extensions = presets::MARKDOWN;
+    extensions.remove(Extension::RawHtml);
+    parse(input, extensions, true).0
 }
 
 fn with(input: &str, exts: &[Extension]) -> Vec<IrBlock> {
@@ -11,7 +13,14 @@ fn with(input: &str, exts: &[Extension]) -> Vec<IrBlock> {
 
 #[test]
 fn div_becomes_a_div_with_parsed_attributes_and_content() {
-    let out = md("<div class=\"n\" id=\"d\">\n\n*hi* there\n\n</div>\n");
+    let mut extensions = presets::MARKDOWN;
+    extensions.remove(Extension::RawHtml);
+    let out = parse(
+        "<div class=\"n\" id=\"d\">\n\n*hi* there\n\n</div>\n",
+        extensions,
+        true,
+    )
+    .0;
     let [IrBlock::Div(attr, content)] = out.as_slice() else {
         panic!("expected one div, got {out:?}");
     };
@@ -37,7 +46,14 @@ fn div_attributes_split_class_keep_id_and_preserve_keyval_order() {
 
 #[test]
 fn nested_divs_balance_into_a_tree() {
-    let out = md("<div class=\"outer\">\n\n<div class=\"inner\">\n\ntext\n\n</div>\n\n</div>\n");
+    let mut extensions = presets::MARKDOWN;
+    extensions.remove(Extension::RawHtml);
+    let out = parse(
+        "<div class=\"outer\">\n\n<div class=\"inner\">\n\ntext\n\n</div>\n\n</div>\n",
+        extensions,
+        true,
+    )
+    .0;
     let [IrBlock::Div(outer, outer_children)] = out.as_slice() else {
         panic!("expected one outer div, got {out:?}");
     };
@@ -52,19 +68,21 @@ fn nested_divs_balance_into_a_tree() {
 #[test]
 fn div_final_block_tightens_only_when_the_close_tag_trails_content() {
     // Close tag on its own line keeps the final block as `Para`, even without blank lines.
-    let para = md("<div>\nfoo\n</div>\n");
+    let mut extensions = presets::MARKDOWN;
+    extensions.remove(Extension::RawHtml);
+    let para = parse("<div>\nfoo\n</div>\n", extensions, true).0;
     assert!(matches!(
         para.as_slice(),
         [IrBlock::Div(_, c)] if matches!(c.as_slice(), [IrBlock::Para(_)])
     ));
     // Close tag trailing content on the same line tightens the final block to `Plain`.
-    let plain = md("<div>\nfoo\nbar</div>\n");
+    let plain = parse("<div>\nfoo\nbar</div>\n", extensions, true).0;
     assert!(matches!(
         plain.as_slice(),
         [IrBlock::Div(_, c)] if matches!(c.as_slice(), [IrBlock::Plain(_)])
     ));
     // An earlier block stays `Para`; only the trailing one tightens.
-    let mixed = md("<div>\n\nfoo\n\nbar</div>\n");
+    let mixed = parse("<div>\n\nfoo\n\nbar</div>\n", extensions, true).0;
     let [IrBlock::Div(_, content)] = mixed.as_slice() else {
         panic!("expected one div, got {mixed:?}");
     };
@@ -161,9 +179,31 @@ fn native_divs_off_renders_a_div_as_a_raw_element() {
 }
 
 #[test]
+fn raw_html_overrides_native_divs() {
+    let out = with(
+        "<div>\n*hi*\n</div>\n",
+        &[Extension::NativeDivs, Extension::RawHtml],
+    );
+    let [IrBlock::RawHtml(html)] = out.as_slice() else {
+        panic!("expected one raw HTML block, got {out:?}");
+    };
+    assert_eq!(html, "<div>\n*hi*\n</div>");
+}
+
+#[test]
+fn disabling_raw_html_allows_native_divs() {
+    let out = with("<div>\n*hi*\n</div>\n", &[Extension::NativeDivs]);
+    assert!(
+        matches!(out.as_slice(), [IrBlock::Div(_, _)]),
+        "got {out:?}"
+    );
+}
+
+#[test]
 fn both_extensions_off_spans_a_block_element_to_its_balanced_close() {
-    // With neither extension, a block-level tag is one verbatim raw block to its balanced close, not a div.
-    let out = with("<div>\n\nfoo\n\n</div>\n", &[]);
+    // With raw_html enabled and both structural extensions absent, a block-level tag is one
+    // verbatim raw block to its balanced close, not a div.
+    let out = with("<div>\n\nfoo\n\n</div>\n", &[Extension::RawHtml]);
     let [IrBlock::RawHtml(html)] = out.as_slice() else {
         panic!("expected one raw HTML block, got {out:?}");
     };

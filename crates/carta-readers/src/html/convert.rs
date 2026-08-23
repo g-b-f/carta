@@ -101,6 +101,9 @@ pub(super) struct Converter {
     /// `auto_identifiers`, `line_blocks`) gate how block and inline wrappers are emitted; the text
     /// extensions (`smart`, the TeX math forms) drive the inline finishing pass.
     ext: Extensions,
+    /// Whether raw HTML may override the semantic `<div>` mapping. EPUB keeps native divs for
+    /// role-based structural processing while preserving other raw HTML.
+    preserve_div: bool,
     /// Footnote bodies indexed by id, recovered from the endnotes container before the main pass so a
     /// reference anchor anywhere (even one preceding its definition) resolves to a [`Inline::Note`].
     note_bodies: BTreeMap<String, Vec<Block>>,
@@ -110,6 +113,15 @@ impl Converter {
     pub(super) fn new(ext: Extensions) -> Self {
         Self {
             ext,
+            ..Self::default()
+        }
+    }
+
+    #[cfg(feature = "epub")]
+    pub(super) fn new_epub(ext: Extensions) -> Self {
+        Self {
+            ext,
+            preserve_div: false,
             ..Self::default()
         }
     }
@@ -188,7 +200,13 @@ impl Converter {
                         self.emit_block_anchor(e, out, pending);
                         continue;
                     }
-                    if let Some(kind) = block_kind(&e.name) {
+                    if self.raw_html()
+                        && self.preserve_div
+                        && matches!(block_kind(&e.name), Some(BlockKind::Div { .. }))
+                    {
+                        flush(pending, out);
+                        self.emit_raw_block(e, out);
+                    } else if let Some(kind) = block_kind(&e.name) {
                         flush(pending, out);
                         self.emit_block(kind, e, out);
                     } else if self.raw_html() && is_raw_block_tag(&e.name) {

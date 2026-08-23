@@ -22,11 +22,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use carta_ast::{Attr, Block, Document, Format, Inline, MetaValue, Target, Text};
 use carta_core::container::zip;
 use carta_core::walk::{for_each_image_target, for_each_link_target};
-use carta_core::{
-    BytesReader, DeepStack, Error, MediaBag, Reader, ReaderOptions, Result, on_deep_stack,
-};
+use carta_core::{BytesReader, DeepStack, Error, MediaBag, ReaderOptions, Result, on_deep_stack};
 
-use crate::html::{HtmlReader, escape_uri};
+use crate::html::{escape_uri, read_epub};
 use crate::xml::{self, Element, local_name};
 
 /// The attribute name carrying an element's structural role within the publication.
@@ -97,7 +95,7 @@ fn read_package(input: &[u8], options: &ReaderOptions) -> Result<(Document, Medi
             continue;
         };
         let text = String::from_utf8_lossy(bytes);
-        let parsed = HtmlReader.read(text.as_ref(), options)?;
+        let parsed = read_epub(text.as_ref(), options)?;
         let cleaned = drop_toc_nav(parsed.blocks);
         let mut notes = Notes::new();
         let stripped = collect_notes(cleaned, &mut notes);

@@ -1,17 +1,16 @@
 use super::{IrBlock, parse};
 use carta_core::{Extension, Extensions};
 
-/// The Markdown family reading raw HTML where inner content is not parsed (the column-zero,
-/// no-interrupt gate: neither `markdown_attribute` nor the div/markdown-in-HTML extensions).
+/// The Markdown family reading raw HTML where inner content is not parsed.
 fn strict(input: &str) -> Vec<IrBlock> {
-    parse(input, Extensions::empty(), true).0
+    parse(input, Extensions::from_list(&[Extension::RawHtml]), true).0
 }
 
 /// The same reading with `markdown_attribute`, which lets the block indent and interrupt.
 fn attr(input: &str) -> Vec<IrBlock> {
     parse(
         input,
-        Extensions::from_list(&[Extension::MarkdownAttribute]),
+        Extensions::from_list(&[Extension::MarkdownAttribute, Extension::RawHtml]),
         true,
     )
     .0

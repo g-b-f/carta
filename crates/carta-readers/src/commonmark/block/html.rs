@@ -4,11 +4,10 @@ use super::{Cursor, Extension, Kind, Node, Parser, html_block, html_element};
 
 impl Parser {
     /// The Markdown family reading raw HTML where inner content is not parsed: a block-level tag is
-    /// kept verbatim rather than opened as a native div or a markdown-in-HTML element.
+    /// kept verbatim rather than opened as a native div or a markdown-in-HTML element. The
+    /// structural extensions only control HTML parsing when raw_html is disabled.
     pub(super) fn markdown_raw_html(&self) -> bool {
-        self.greedy_paragraphs
-            && !self.extensions.contains(Extension::MarkdownInHtmlBlocks)
-            && !self.extensions.contains(Extension::NativeDivs)
+        self.greedy_paragraphs && self.extensions.contains(Extension::RawHtml)
     }
 
     /// In the Markdown family reading raw HTML, a block-level HTML tag that starts the line opens a

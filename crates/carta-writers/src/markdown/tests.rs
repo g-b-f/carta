@@ -1,6 +1,54 @@
 use super::yaml::{yaml_inline_scalar, yaml_needs_quoting};
 
 #[test]
+fn superscript_uses_native_or_html_syntax_by_extension() {
+    use super::MarkdownWriter;
+    use carta_ast::{Block, Document, Inline};
+    use carta_core::{Extension, Extensions, Writer, WriterOptions};
+
+    let document = Document {
+        blocks: vec![Block::Para(vec![
+            Inline::Str("hello".into()),
+            Inline::Superscript(vec![Inline::Str("world".into())]),
+        ])],
+        ..Document::default()
+    };
+    let mut options = WriterOptions::default();
+    options.extensions = Extensions::from_list(&[Extension::RawHtml]);
+    assert_eq!(
+        MarkdownWriter.write(&document, &options).unwrap(),
+        "hello<sup>world</sup>"
+    );
+    options.extensions.insert(Extension::Superscript);
+    assert_eq!(
+        MarkdownWriter.write(&document, &options).unwrap(),
+        "hello^world^"
+    );
+}
+
+#[test]
+fn raw_html_blocks_are_literal_even_with_markdown_defaults() {
+    use super::MarkdownWriter;
+    use carta_ast::{Block, Document, Format, Inline};
+    use carta_core::{Extension, Extensions, Writer, WriterOptions};
+
+    let document = Document {
+        blocks: vec![
+            Block::RawBlock(Format("html".into()), "<div>".into()),
+            Block::Para(vec![Inline::Str("hello".into())]),
+            Block::RawBlock(Format("html".into()), "</div>".into()),
+        ],
+        ..Document::default()
+    };
+    let mut options = WriterOptions::default();
+    options.extensions = Extensions::from_list(&[Extension::RawHtml]);
+    assert_eq!(
+        MarkdownWriter.write(&document, &options).unwrap(),
+        "<div>\n\nhello\n\n</div>"
+    );
+}
+
+#[test]
 fn deeply_nested_tables_render_without_compounding_measurement() {
     // Without the nesting cap, column measurement compounds exponentially in table depth.
     use super::MarkdownWriter;

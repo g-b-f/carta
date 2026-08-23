@@ -206,6 +206,32 @@ fn raw_html_wraps_a_block_level_unknown_element() {
 }
 
 #[test]
+fn raw_html_preserves_a_div_while_default_html_parses_it() {
+    let raw = read_raw_html("<div>hello <del>world</del></div>");
+    let [
+        Block::RawBlock(format, open),
+        inner,
+        Block::RawBlock(close_format, close),
+    ] = raw.as_slice()
+    else {
+        panic!("unexpected raw div blocks: {raw:?}");
+    };
+    assert_eq!(format.0, "html");
+    assert_eq!(open, "<div>");
+    assert_eq!(close_format.0, "html");
+    assert_eq!(close, "</div>");
+    assert!(matches!(
+        inner,
+        Block::Plain(inlines) if matches!(inlines.as_slice(), [
+            Inline::Str(text), Inline::Space, Inline::Strikeout(_)
+        ] if text == "hello")
+    ));
+
+    let parsed = blocks("<div>hello <del>world</del></div>");
+    assert!(matches!(parsed.as_slice(), [Block::Div(_, _)]));
+}
+
+#[test]
 fn raw_html_keeps_an_unknown_inline_element_verbatim() {
     let result = read_raw_html(r#"<p>x<custom-tag data-k="v">y</custom-tag>z</p>"#);
     let Some(Block::Para(inlines)) = result.first() else {

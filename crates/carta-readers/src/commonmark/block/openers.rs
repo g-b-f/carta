@@ -99,8 +99,10 @@ impl Parser {
                     cursor.reset_to(fence_checkpoint);
                 }
             }
-            // A parsed-content HTML element takes precedence over the raw HTML-block reading.
-            if let Some(block) = self.open_html_element(container, indent, cursor) {
+            // Raw HTML policy takes precedence over parsed-content HTML elements.
+            if !self.markdown_raw_html()
+                && let Some(block) = self.open_html_element(container, indent, cursor)
+            {
                 return Some(block);
             }
             // Unparsed inner HTML: a block tag spans to its balanced close as one raw block.

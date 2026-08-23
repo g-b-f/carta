@@ -36,13 +36,26 @@ impl Reader for HtmlReader {
     }
 }
 
+#[cfg(feature = "epub")]
+pub(crate) fn read_epub(input: &str, options: &ReaderOptions) -> Result<Document> {
+    Ok(parse_epub(input, options.extensions))
+}
+
 fn parse(input: &str, ext: Extensions) -> Document {
+    parse_with_converter(input, Converter::new(ext))
+}
+
+#[cfg(feature = "epub")]
+fn parse_epub(input: &str, ext: Extensions) -> Document {
+    parse_with_converter(input, Converter::new_epub(ext))
+}
+
+fn parse_with_converter(input: &str, mut converter: Converter) -> Document {
     let normalized = normalize(input);
     let tokens = tokenize(&normalized);
     let roots = build_tree(tokens);
     let (head, body) = locate(&roots);
 
-    let mut converter = Converter::new(ext);
     converter.index_notes(notes::collect_note_defs(&body));
     let meta = head.map(extract_meta).unwrap_or_default();
     let blocks = converter.blocks(&body, Flow::Prose);
